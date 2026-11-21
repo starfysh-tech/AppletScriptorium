@@ -13,8 +13,9 @@ AppletScriptorium is a macOS automation framework that uses AppleScript, shell s
 - **SwiftHAL**: Halstead complexity metrics analyzer for Swift code with visual TUI, architecture insights, and CI/CD integration.
 - **DomainChecker**: Local Flask web UI that checks which TLDs are taken for a name via DNS, HTTP, and whois.
 - **TikTokRecipes**: Extracts recipes from a TikTok collection (descriptions, captions, linked recipe pages) via yt-dlp and LM Studio, into Markdown and a website on Cloudflare Pages (https://tt-recipes.pages.dev/) that a launchd agent rebuilds hourly.
+- **TikTokHustle**: Turns a TikTok collection about side hustles and fractional services into a themed content library. Captions via yt-dlp, local speech-to-text for videos without captions, insights extracted with `codex exec`.
 
-This file primarily documents Summarizer development patterns. For ExtensionAuditor usage, see `ExtensionAuditor/README.md`. For SegmentSalmon usage, see `SegmentSalmon/README.md`. For DomainChecker usage, see `DomainChecker/README.md`. For TikTokRecipes usage, see `TikTokRecipes/README.md`.
+This file primarily documents Summarizer development patterns. For ExtensionAuditor usage, see `ExtensionAuditor/README.md`. For SegmentSalmon usage, see `SegmentSalmon/README.md`. For DomainChecker usage, see `DomainChecker/README.md`. For TikTokRecipes usage, see `TikTokRecipes/README.md`. For TikTokHustle usage, see `TikTokHustle/README.md`.
 
 ## Architecture
 

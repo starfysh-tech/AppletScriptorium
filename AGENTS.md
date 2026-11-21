@@ -29,6 +29,11 @@ Extracts recipes from a TikTok collection using descriptions, captions, and link
 
 **Tech:** Python stdlib, yt-dlp CLI, LM Studio, Cloudflare Pages (wrangler, one Pages Function), launchd
 
+### TikTokHustle
+Turns a TikTok collection about side hustles and fractional services into a themed content library, with a link from each insight to its source video. Videos without captions are transcribed locally.
+
+**Tech:** Python stdlib, yt-dlp CLI, ffmpeg, mlx_whisper / whisper / whisper.cpp, Codex CLI (`codex exec`)
+
 ---
 
 Build the simplest solution that works on local macOS—avoid premature abstractions.
