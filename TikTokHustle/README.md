@@ -29,7 +29,7 @@ Options:
 - `--workers N`: parallel `codex exec` calls (default 4).
 - `--cookies-from-browser chrome`, `--out DIR`: same as TikTokRecipes.
 
-Re-runs reuse the cache. Only new videos are fetched and sent to the LLM.
+Re-runs reuse the cache. Only new videos are fetched and sent to the LLM. A video whose transcript was added after its last extraction is sent again. A run stopped with Ctrl-C records no failures, so the next run picks up the videos it didn't finish.
 
 ## Output
 

@@ -102,6 +102,10 @@ SCHEMA = {
     }}
 
 
+class Interrupted(Exception):
+    """codex exec was stopped by a signal (for example Ctrl-C), so its failure says nothing about the video."""
+
+
 def codex_json(prompt: str, model: str | None) -> dict:
     """Run one `codex exec` with no tools needed: read-only sandbox, empty working folder, schema-bound answer."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -112,6 +116,9 @@ def codex_json(prompt: str, model: str | None) -> dict:
         if model:
             cmd += ["-m", model]
         result = subprocess.run(cmd + ["-"], input=prompt, capture_output=True, text=True, timeout=CODEX_TIMEOUT)
+        # A signal kill shows as a negative code, a shell-style 130, or codex reporting the turn was interrupted.
+        if result.returncode < 0 or result.returncode == 130 or "interrupted" in result.stderr.lower():
+            raise Interrupted(f"codex exec stopped (exit {result.returncode})")
         if result.returncode != 0 or not answer.exists():
             raise RuntimeError((result.stderr.strip().splitlines() or ["codex exec failed"])[-1])
         return json.loads(answer.read_text())
@@ -243,7 +250,10 @@ def main() -> None:
         info, transcript, source = video
         folder = cache / str(info["id"])
         saved, failed = folder / "extracted.json", folder / "extract_failed.txt"
-        if not args.reextract and (saved.exists() or failed.exists()):
+        stt = folder / "stt.txt"
+        # A transcript added after the last attempt means that attempt saw less text, so try again.
+        stale = stt.exists() and any(p.exists() and stt.stat().st_mtime > p.stat().st_mtime for p in (saved, failed))
+        if not args.reextract and not stale and (saved.exists() or failed.exists()):
             return
         try:
             result = codex_json(PROMPT.format(
@@ -253,13 +263,20 @@ def main() -> None:
             saved.write_text(json.dumps(result, indent=2, ensure_ascii=False))
             failed.unlink(missing_ok=True)
             log(f"extract {info['id']}: {len(result['insights'])} insights")
+        except Interrupted as exc:
+            log(f"skipped extract {info['id']}: {exc}; it will run again next time")
         except Exception as exc:
             if not saved.exists():
                 failed.write_text(str(exc))
             log(f"FAILED extract {info['id']}: {exc}")
 
-    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+    pool = ThreadPoolExecutor(max_workers=max(1, args.workers))
+    try:
         list(pool.map(extract, videos))
+    except KeyboardInterrupt:
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise SystemExit("interrupted; rerun to finish the remaining videos")
+    pool.shutdown()
 
     items, counts = [], {"relevant": 0, "irrelevant": 0, "failed": 0, "insights": 0}
     for info, transcript, source in videos:
