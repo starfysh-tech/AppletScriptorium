@@ -22,7 +22,7 @@ There is no server. A run is one CLI process that exits.
 
 The scripts use the same Python as the Mail rule (`scripts/python.sh`), in this order:
 
-1. `$SUMMARIZER_PYTHON`, if set.
+1. `$SUMMARIZER_PYTHON`, if set: a path, or a command name found on `PATH`.
 2. `pythonPath` from the installed Mail rule script, `~/Library/Application Scripts/com.apple.mail/process-alert.scpt`. On Jester (2026-12-06) this is `/opt/homebrew/bin/python3.14`, and there is no `.venv`.
 3. The repo's `.venv/bin/python3`. To create it: `python3 -m venv .venv && .venv/bin/pip install -r Summarizer/requirements.txt`.
 

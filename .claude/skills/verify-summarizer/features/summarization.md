@@ -19,7 +19,7 @@ Needs `LLM_READY=yes`.
 ```bash
 .claude/skills/verify-summarizer/scripts/run.sh Summarizer/Samples/google-alert-sample-2025-10-06.eml 2
 E=<EVIDENCE>
-PY=<python printed by the doctor>
+PY="$(sed -n 's/^PY=\(.*\) (from .*/\1/p' "$E/doctor.txt")"
 grep '\[preflight\]' "$E/run/workflow.log"
 "$PY" -c 'import json,sys; [print(s["title"], s.get("model"), len(s["summary"])) for s in json.load(open(sys.argv[1]))]' "$E/run/summaries.json"
 ```

@@ -36,6 +36,6 @@ Proof: the three digest files exist (and `digest.eml` when a recipient is config
 ## Gotchas
 
 - The addresses in `digest.eml` are real (from the repo's env file or topic routing). The file is safe; sending it is not. Never pass `--smtp-send`, and never feed `digest.eml` to `send_digest_via_smtp`.
-- No-send has not yet been observed on a run that reaches the digest step. As of 2026-12-06 it rests on code reading: the one `smtplib` send site (`cli.send_digest_via_smtp`) is called only under `--smtp-send`. The first full run should confirm `NO_SEND_CHECK: PASS` with `digest.eml` present.
+- No-send was first observed on a run that reached the digest step on 2026-12-06 on Jester: exit 0 and `NO_SEND_CHECK: PASS`. It also rests on code reading: the one `smtplib` send site (`cli.send_digest_via_smtp`) is called only under `--smtp-send`. That run's recipient setup is not recorded, so re-confirm with `digest.eml` present.
 - With 0 summaries and 0 failures, no digest is rendered (`No summaries generated; skipping digest rendering`).
 - Insights are optional in the code: if the LLM call fails, the section is left out and the run still succeeds. Check that the section is present when proving insights.

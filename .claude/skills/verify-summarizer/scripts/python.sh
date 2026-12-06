@@ -9,7 +9,8 @@ PY=""
 PY_SOURCE=""
 
 if [[ -n "${SUMMARIZER_PYTHON:-}" ]]; then
-  PY="$SUMMARIZER_PYTHON"; PY_SOURCE="SUMMARIZER_PYTHON"
+  # Accept a path or a command name on PATH.
+  PY="$(command -v "$SUMMARIZER_PYTHON" 2>/dev/null || echo "$SUMMARIZER_PYTHON")"; PY_SOURCE="SUMMARIZER_PYTHON"
 elif [[ -f "$_mail_script" ]] && _rule_py="$(sed -n 's/.*set pythonPath to "\([^"]*\)".*/\1/p' "$_mail_script" 2>/dev/null | head -n 1)" && [[ -n "$_rule_py" && "$_rule_py" != "{{PYTHON_PATH}}" ]]; then
   PY="$_rule_py"; PY_SOURCE="Mail rule ($_mail_script)"
 elif [[ -x "$_repo_root/.venv/bin/python3" ]]; then
