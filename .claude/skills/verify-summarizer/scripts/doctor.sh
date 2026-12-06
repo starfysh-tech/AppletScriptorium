@@ -42,7 +42,7 @@ llm_ready=no
 if [[ -z "$base_url" ]]; then
   echo "lmstudio: LMSTUDIO_BASE_URL unset; summarization will fail per article"
 else
-  models_json="$(curl -s -m 5 "$base_url/api/v0/models" || true)"
+  models_json="$(curl -sf -m 5 "$base_url/api/v0/models" || true)"
   if [[ -z "$models_json" ]]; then
     echo "lmstudio: server not reachable at $base_url (run stops at preflight, after link extraction; no 'lms' call is made)"
   else

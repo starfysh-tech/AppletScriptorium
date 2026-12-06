@@ -23,10 +23,10 @@ grep '\[preflight\]' "$E/run/workflow.log"
 .venv/bin/python3 -c 'import json,sys; [print(s["title"], s.get("model"), len(s["summary"])) for s in json.load(open(sys.argv[1]))]' "$E/run/summaries.json"
 ```
 
-Proof: a `[preflight]` line naming a model the doctor listed as loaded, one entry in `summaries.json` per fetched article, 4 bullets each with the labels for its type, and bullet text that matches the article's `content.md`.
+Proof: a `[preflight]` line naming a model the doctor listed as loaded, one entry in `summaries.json` per successfully summarized article (fetched articles whose summary failed appear as `[missing]` lines instead), 4 bullets each with the labels for its type, and bullet text that matches the article's `content.md`.
 
 ## Gotchas
 
 - If LM Studio is up with no LLM loaded, the preflight runs `lms load` on a downloaded preferred model. The doctor refuses that state. Loading a model is the user's call.
-- If LM Studio is down, the preflight fails with `Cannot proceed: Model '<name>' not found`, even when that model is downloaded. The real cause is the unreachable server.
+- If LM Studio is down, the preflight message depends on config. With `LMSTUDIO_MODEL` set (or `--model`), it is `Cannot proceed: Model '<name>' not found - check .env ...`, even when that model is downloaded. Without either, it is `Cannot proceed: No LM Studio model available: nothing loaded, ...`. In both cases the real cause is the unreachable server.
 - `OLLAMA_ENABLED=true` sends failures to Ollama, whose recovery path kills `ollama serve` by name. The doctor refuses that state.

@@ -16,17 +16,18 @@ In production the user gets the digest as an email. In this skill the user-visib
 
 ## Driving it with run.sh
 
-Needs `LLM_READY=yes`. Use 3 or more articles to exercise cross-article insights.
+Needs `LLM_READY=yes`. Use 3 or more articles to exercise cross-article insights. `run.sh` passes no `--email-digest`, so `digest.eml` is written only when the doctor shows `ALERT_DIGEST_EMAIL_SET=True` or a topic-routing file matches the alert's topic. Without a recipient, skip the `digest.eml` checks and report that sub-feature as not covered.
 
 ```bash
 .claude/skills/verify-summarizer/scripts/run.sh Summarizer/Samples/google-alert-sample-2025-10-06.eml 4
 E=<EVIDENCE>
-ls -l "$E/run/digest.html" "$E/run/digest.txt" "$E/run/summaries.json" "$E/run/digest.eml"
-grep -m1 '^Subject:' "$E/run/digest.eml"
+ls -l "$E/run/digest.html" "$E/run/digest.txt" "$E/run/summaries.json"
+# Only when a recipient is configured:
+[[ -f "$E/run/digest.eml" ]] && grep -m1 '^Subject:' "$E/run/digest.eml"
 grep NO_SEND_CHECK "$E/RESULT.txt"
 ```
 
-Proof: all four files exist; every title in `summaries.json` appears in `digest.html` and `digest.txt`; every `[missing]` line in the transcript appears in the missing section; `digest.eml` has the subject above with the alert's topic; and `NO_SEND_CHECK: PASS`.
+Proof: the three digest files exist (and `digest.eml` when a recipient is configured); every title in `summaries.json` appears in `digest.html` and `digest.txt`; every `[missing]` line in the transcript appears in the missing section; when present, `digest.eml` has the subject above with the alert's topic; and `NO_SEND_CHECK: PASS`.
 
 ## Gotchas
 

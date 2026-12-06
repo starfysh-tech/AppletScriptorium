@@ -6,15 +6,23 @@ set -uo pipefail
 
 REPO_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
 
 ALERT="${1:?usage: run.sh <alert.eml> [max-articles]}"
 MAX="${2:-3}"
 [[ -f "$ALERT" ]] || { echo "no such file: $ALERT"; exit 2; }
+# Resolve against the caller's directory before changing to the repo root.
+ALERT="$(cd "$(dirname "$ALERT")" && pwd -P)/$(basename "$ALERT")"
+cd "$REPO_ROOT"
+
+mkdir -p "$REPO_ROOT/runs/verify-summarizer"
+# One verify run at a time, so the status-log window holds only this run's rows
+# (the production Mail rule can still append; see SKILL.md Isolation).
+LOCK="$REPO_ROOT/runs/verify-summarizer/.lock"
+mkdir "$LOCK" 2>/dev/null || { echo "another verify run holds $LOCK; wait, or remove it if no run is active"; exit 4; }
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
 TS="$(date +%Y%m%d-%H%M%S)"
-EVIDENCE="$REPO_ROOT/runs/verify-summarizer/$TS"
-mkdir -p "$EVIDENCE"
+EVIDENCE="$(mktemp -d "$REPO_ROOT/runs/verify-summarizer/${TS}.XXXXXX")"
 
 "$SKILL_DIR/scripts/doctor.sh" > "$EVIDENCE/doctor.txt" 2>&1
 doctor_rc=$?
@@ -25,6 +33,8 @@ if [[ $doctor_rc -ne 0 ]]; then
 fi
 
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/verify-summarizer.XXXXXX")"
+# Marker that cleanup.sh requires before it deletes anything.
+touch "$SCRATCH/.verify-summarizer-scratch"
 # With alert.eml present, cli.py skips capture_alert (the Mail.app AppleScript), as on the Mail rule path.
 cp "$ALERT" "$SCRATCH/alert.eml"
 [[ -s "$SCRATCH/alert.eml" ]] || { echo "alert.eml not staged"; exit 2; }
@@ -39,6 +49,7 @@ echo "+ ${cmd[*]}" | tee "$EVIDENCE/transcript.txt"
 rc=$?
 
 mkdir -p "$EVIDENCE/run" && cp -R "$SCRATCH"/. "$EVIDENCE/run/"
+: > "$EVIDENCE/status-log-lines.txt"
 [[ -f "$STATUS_LOG" ]] && tail -n +"$((before + 1))" "$STATUS_LOG" > "$EVIDENCE/status-log-lines.txt"
 
 {
@@ -49,10 +60,12 @@ mkdir -p "$EVIDENCE/run" && cp -R "$SCRATCH"/. "$EVIDENCE/run/"
   echo "commit: $(git rev-parse --short HEAD)"
   if grep -q '\[smtp\]' "$SCRATCH/workflow.log" 2>/dev/null; then
     echo "NO_SEND_CHECK: FAIL ([smtp] line in workflow.log)"
-  elif grep -q 'SMTP: Yes' "$EVIDENCE/status-log-lines.txt" 2>/dev/null; then
+  elif grep -q 'SMTP: Yes' "$EVIDENCE/status-log-lines.txt"; then
     echo "NO_SEND_CHECK: FAIL (status log says SMTP: Yes)"
+  elif ! grep -q 'SMTP: No' "$EVIDENCE/status-log-lines.txt"; then
+    echo "NO_SEND_CHECK: FAIL (no new status-log row with SMTP: No; cannot confirm)"
   else
-    echo "NO_SEND_CHECK: PASS (no [smtp] line, status log SMTP: No)"
+    echo "NO_SEND_CHECK: PASS (no [smtp] line, new status-log row says SMTP: No)"
   fi
   echo "files:"
   (cd "$EVIDENCE/run" && find . -type f | sort | sed 's/^/  /')

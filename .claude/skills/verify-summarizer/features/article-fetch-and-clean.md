@@ -22,7 +22,7 @@ Needs `LLM_READY=yes` from the doctor. The LM Studio preflight runs before fetch
 .claude/skills/verify-summarizer/scripts/run.sh Summarizer/Samples/google-alert-sample-2025-10-06.eml 3
 E=<EVIDENCE>
 ls "$E/run/articles/"
-grep -E '\[fetch\]|Fetch summary|\[clean\]' "$E/run/workflow.log"
+grep -E '\[fetch\] |Fetch summary|\[clean\]' "$E/run/workflow.log"
 ```
 
 Proof: one `[fetch] <url>` line per attempted link, a `Fetch summary:` line, and a non-empty `NN-*.content.md` for each article that is not in the missing list. Open one `content.md` and confirm it is the article body, not a cookie or block page.

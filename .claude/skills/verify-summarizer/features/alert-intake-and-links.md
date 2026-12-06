@@ -28,5 +28,5 @@ Proof: `LINKS_MATCH`, the `Using existing alert.eml` line, and a status-log line
 ## Gotchas
 
 - The CLI writes `alert.tsv` with CRLF line endings (`csv.writer` default in `cli.write_link_tsv`). The committed fixture uses LF. Compare with `diff --strip-trailing-cr`.
-- Only `google-alert-sample-2025-10-06.eml` has a committed expected link list. For other alerts, check the row count against the alert and spot-check URLs.
+- Committed expected link lists exist for `google-alert-sample-2025-10-06.eml` and `google-alert-sample-2025-10-07.eml` (`-links.tsv` and `-links.json` beside each). For other alerts, check the row count against the alert and spot-check URLs.
 - If `alert.eml` is missing from the output dir, the CLI captures from Mail.app instead. `run.sh` always stages it.

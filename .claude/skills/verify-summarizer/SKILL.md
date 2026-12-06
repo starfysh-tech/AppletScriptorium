@@ -5,7 +5,7 @@ description: Drive the AppletScriptorium Summarizer CLI the way the Mail rule do
 
 # verify-summarizer
 
-Summarizer is a Python CLI (`.venv/bin/python3 -m Summarizer.cli run`). In production a Mail rule (`Summarizer/templates/process-alert.scpt`) saves the alert as `<output-dir>/alert.eml` and runs the CLI with `--smtp-send`. This skill runs the same CLI on the same path, minus the send. Feature map: [features/README.md](features/README.md).
+Summarizer is a Python CLI (`.venv/bin/python3 -m Summarizer.cli run`). In production a Mail rule (`Summarizer/templates/process-alert.scpt`) saves the alert as `<output-dir>/alert.eml` and runs the CLI with `--email-digest <recipient> --smtp-send`. This skill runs the same CLI on the same path, minus `--smtp-send` and minus `--email-digest`, so any `digest.eml` recipients come from `ALERT_DIGEST_EMAIL` or topic routing, not the rule's recipient. Feature map: [features/README.md](features/README.md).
 
 ## Hard rules
 
@@ -41,7 +41,7 @@ It prints the commit, effective `LMSTUDIO_BASE_URL`, `OLLAMA_ENABLED`, whether r
 - LM Studio is up with no LLM loaded (the preflight would run `lms load`; ask the user first);
 - `runs/verify-summarizer/` is not git-ignored.
 
-`LLM_READY=no` with exit 0 means only the intake and link-extraction feature can be proven.
+`LLM_READY=no` with exit 0 means only intake and link extraction can be proven when `LMSTUDIO_BASE_URL` is set but LM Studio is unreachable (the run stops at the preflight). With `LMSTUDIO_BASE_URL` unset, the CLI skips the preflight, still fetches and cleans articles, and then fails each summary, so article fetch and clean can be proven too.
 
 ## Drive
 
@@ -63,7 +63,7 @@ Each feature file says which output proves it and how to check.
 
 ## Evidence
 
-Location: `runs/verify-summarizer/<YYYYMMDD-HHMMSS>/` in the repo (git-ignored through `runs/`). Contents:
+Location: `runs/verify-summarizer/<YYYYMMDD-HHMMSS>.<random>/` in the repo (git-ignored through `runs/`). Contents:
 
 - `doctor.txt`: doctor output for this run.
 - `transcript.txt`: the exact command and full CLI output.
@@ -75,13 +75,13 @@ Proof standards:
 
 - Drive the CLI with a real alert file. Do not call module functions or test helpers as proof.
 - Capture the action (transcript) and the resulting state (files, status-log line), not only the digest.
-- Check side effects: `NO_SEND_CHECK: PASS` needs no `[smtp]` line in `workflow.log` and `SMTP: No` in the status-log line. The status-log line itself is a side effect (see Isolation).
+- Check side effects: `NO_SEND_CHECK: PASS` needs no `[smtp]` line in `workflow.log`, at least one new status-log row, and `SMTP: No` in it. A missing row is a FAIL, not a pass. The status-log line itself is a side effect (see Isolation).
 - No mocks. The only external boundaries are article sites and LM Studio, and the run uses the real ones.
 - A run where LM Studio is down proves intake and link extraction only. Report the other features as unverified. Never fake summaries to get a digest.
 
 ## Isolation
 
-- Each run gets its own scratch dir, so two runs can go side by side.
+- Each run gets its own scratch and evidence dirs. `run.sh` still allows one verify run at a time (lock dir `runs/verify-summarizer/.lock`), so the status-log window holds only that run's rows. A Mail-rule run at the same moment can still add a row; a row with `SMTP: Yes` then fails the no-send check, which errs on the safe side.
 - All runs append one line to the shared `runs/summarizer-status.log`, which the production Mail rule also writes. This cannot be redirected without a code change (`cli.STATUS_LOG`). Do not edit or truncate that log; `run.sh` copies this run's lines into the evidence.
 - LM Studio is shared with the user. Do not load, unload, or switch models.
 
@@ -91,7 +91,7 @@ Proof standards:
 .claude/skills/verify-summarizer/scripts/cleanup.sh <SCRATCH printed by run.sh>
 ```
 
-It removes only a dir named `verify-summarizer.*`, confirms it is gone, and lists the evidence dirs that remain. A run starts no background processes; the CLI exits on its own. Do not delete `runs/verify-summarizer/`. Run cleanup after failed runs too.
+It removes only a dir named `verify-summarizer.*` directly under `$TMPDIR` (or `/tmp`) that holds the marker `run.sh` writes, confirms it is gone, and lists the evidence dirs that remain. A run starts no background processes; the CLI exits on its own. Do not delete `runs/verify-summarizer/`. Run cleanup after failed runs too.
 
 ## Surfaces not driven by this skill
 
