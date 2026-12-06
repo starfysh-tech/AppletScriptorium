@@ -7,11 +7,11 @@ The CLI takes a saved Google Alert email (`alert.eml`), reads its From and Subje
 - Mail rule path: an existing `<output-dir>/alert.eml` is used as is (`workflow.log`: `Using existing alert.eml from Mail rule`).
 - Header extraction for the status log (From, Subject).
 - Link extraction to `<output-dir>/alert.tsv` (title, URL, publisher, snippet; tab-separated).
-- Standalone extractor: `.venv/bin/python3 Summarizer/clean-alert.py <alert.eml>` prints the same rows to stdout, with LF endings (matches the fixture byte for byte on 2026-12-06).
+- Standalone extractor: `<python> Summarizer/clean-alert.py <alert.eml>` prints the same rows to stdout, with LF endings (matches the fixture byte for byte on 2026-12-06).
 
 ## How to get to it (user POV)
 
-The Mail rule saves an incoming alert and runs the CLI on it. Manually, a user runs `.venv/bin/python3 -m Summarizer.cli run --output-dir <dir>` with `alert.eml` already in `<dir>`.
+The Mail rule saves an incoming alert and runs the CLI on it. Manually, a user runs `<python> -m Summarizer.cli run --output-dir <dir>` with `alert.eml` already in `<dir>`.
 
 ## Driving it with run.sh
 

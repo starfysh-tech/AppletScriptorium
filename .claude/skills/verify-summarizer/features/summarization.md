@@ -19,8 +19,9 @@ Needs `LLM_READY=yes`.
 ```bash
 .claude/skills/verify-summarizer/scripts/run.sh Summarizer/Samples/google-alert-sample-2025-10-06.eml 2
 E=<EVIDENCE>
+PY=<python printed by the doctor>
 grep '\[preflight\]' "$E/run/workflow.log"
-.venv/bin/python3 -c 'import json,sys; [print(s["title"], s.get("model"), len(s["summary"])) for s in json.load(open(sys.argv[1]))]' "$E/run/summaries.json"
+"$PY" -c 'import json,sys; [print(s["title"], s.get("model"), len(s["summary"])) for s in json.load(open(sys.argv[1]))]' "$E/run/summaries.json"
 ```
 
 Proof: a `[preflight]` line naming a model the doctor listed as loaded, one entry in `summaries.json` per successfully summarized article (fetched articles whose summary failed appear as `[missing]` lines instead), 4 bullets each with the labels for its type, and bullet text that matches the article's `content.md`.
