@@ -43,7 +43,9 @@ STATUS_LOG="$REPO_ROOT/runs/summarizer-status.log"
 before=$( [[ -f "$STATUS_LOG" ]] && wc -l < "$STATUS_LOG" || echo 0 )
 
 # Never add --smtp-send here. Without it the CLI writes digest.eml as a file and sends nothing.
-cmd=(.venv/bin/python3 -m Summarizer.cli run --output-dir "$SCRATCH" --max-articles "$MAX")
+# shellcheck source=python.sh
+source "$SKILL_DIR/scripts/python.sh" "$REPO_ROOT"
+cmd=("$PY" -m Summarizer.cli run --output-dir "$SCRATCH" --max-articles "$MAX")
 echo "+ ${cmd[*]}" | tee "$EVIDENCE/transcript.txt"
 "${cmd[@]}" >> "$EVIDENCE/transcript.txt" 2>&1
 rc=$?

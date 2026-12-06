@@ -4,18 +4,21 @@
 # Probes LM Studio over HTTP only: `lms` starts the LM Studio service as a side effect.
 set -uo pipefail
 
-REPO_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
-PY="$REPO_ROOT/.venv/bin/python3"
+# shellcheck source=python.sh
+source "$SCRIPT_DIR/python.sh" "$REPO_ROOT"
 fail=0
 
 echo "repo:   $REPO_ROOT"
 echo "commit: $(git rev-parse --short HEAD) ($(git branch --show-current))"
 
-if [[ ! -x "$PY" ]]; then
-  echo "FAIL venv: $PY missing. Create it: python3 -m venv .venv && .venv/bin/pip install -r Summarizer/requirements.txt"
+if [[ -z "$PY" || ! -x "$PY" ]]; then
+  echo "FAIL python: no interpreter found${PY:+ ($PY is not executable)}. Set SUMMARIZER_PYTHON, install the Mail rule (./setup-mail-rule.sh), or create .venv."
   exit 1
 fi
+echo "PY=$PY (from $PY_SOURCE)"
 
 # Effective config after cli.py loads .env with override=True (shell env vars cannot win over .env).
 cfg="$("$PY" - <<'EOF'

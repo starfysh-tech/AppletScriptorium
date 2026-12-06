@@ -5,7 +5,7 @@ description: Drive the AppletScriptorium Summarizer CLI the way the Mail rule do
 
 # verify-summarizer
 
-Summarizer is a Python CLI (`.venv/bin/python3 -m Summarizer.cli run`). In production a Mail rule (`Summarizer/templates/process-alert.scpt`) saves the alert as `<output-dir>/alert.eml` and runs the CLI with `--email-digest <recipient> --smtp-send`. This skill runs the same CLI on the same path, minus `--smtp-send` and minus `--email-digest`, so any `digest.eml` recipients come from `ALERT_DIGEST_EMAIL` or topic routing, not the rule's recipient. Feature map: [features/README.md](features/README.md).
+Summarizer is a Python CLI (`<python> -m Summarizer.cli run`). In production a Mail rule (`Summarizer/templates/process-alert.scpt`) saves the alert as `<output-dir>/alert.eml` and runs the CLI with `--email-digest <recipient> --smtp-send`. This skill runs the same CLI on the same path, minus `--smtp-send` and minus `--email-digest`, so any `digest.eml` recipients come from `ALERT_DIGEST_EMAIL` or topic routing, not the rule's recipient. Feature map: [features/README.md](features/README.md).
 
 ## Hard rules
 
@@ -18,11 +18,15 @@ Summarizer is a Python CLI (`.venv/bin/python3 -m Summarizer.cli run`). In produ
 
 ## Launch
 
-There is no server. A run is one CLI process that exits. Prerequisites, once per checkout:
+There is no server. A run is one CLI process that exits.
 
-```bash
-python3 -m venv .venv && .venv/bin/pip install -r Summarizer/requirements.txt
-```
+The scripts use the same Python as the Mail rule (`scripts/python.sh`), in this order:
+
+1. `$SUMMARIZER_PYTHON`, if set: a path, or a command name found on `PATH`.
+2. `pythonPath` from the installed Mail rule script, `~/Library/Application Scripts/com.apple.mail/process-alert.scpt`. On Jester (2026-12-06) this is `/opt/homebrew/bin/python3.14`, and there is no `.venv`.
+3. The repo's `.venv/bin/python3`. To create it: `python3 -m venv .venv && .venv/bin/pip install -r Summarizer/requirements.txt`.
+
+The doctor prints the one it picked as `PY=... (from ...)`. Use that interpreter for any manual command below that says `<python>`.
 
 The LLM step needs LM Studio already running with an LLM loaded at `LMSTUDIO_BASE_URL`. `config.py` has no default; the value comes from the local `.env`. Starting LM Studio and loading a model is the user's call. If LM Studio is down, a run still drives alert intake and link extraction, then stops at the preflight with exit 1.
 
@@ -36,7 +40,7 @@ Run first, and whenever a run looks wrong. Read-only.
 
 It prints the commit, effective `LMSTUDIO_BASE_URL`, `OLLAMA_ENABLED`, whether recipients and SMTP are configured, the loaded LM Studio LLMs, `LLM_READY=yes|no`, and whether `url-to-md` is installed. Exit 1 means do not drive:
 
-- venv missing or `Summarizer.cli` does not import;
+- no Python found (see Launch) or `Summarizer.cli` does not import;
 - `OLLAMA_ENABLED=True`;
 - LM Studio is up with no LLM loaded (the preflight would run `lms load`; ask the user first);
 - `runs/verify-summarizer/` is not git-ignored.
@@ -55,7 +59,7 @@ Example with the committed fixture:
 .claude/skills/verify-summarizer/scripts/run.sh Summarizer/Samples/google-alert-sample-2025-10-06.eml 3
 ```
 
-`run.sh` runs the doctor (stops if it fails), makes a scratch output dir with `mktemp -d $TMPDIR/verify-summarizer.XXXXXX`, copies the alert to `alert.eml`, runs `.venv/bin/python3 -m Summarizer.cli run --output-dir <scratch> --max-articles N`, copies everything to the evidence dir, and checks that nothing was sent. It prints `SCRATCH=` and `EVIDENCE=` and exits with the CLI's exit code.
+`run.sh` runs the doctor (stops if it fails), makes a scratch output dir with `mktemp -d $TMPDIR/verify-summarizer.XXXXXX`, copies the alert to `alert.eml`, runs `<python> -m Summarizer.cli run --output-dir <scratch> --max-articles N`, copies everything to the evidence dir, and checks that nothing was sent. It prints `SCRATCH=` and `EVIDENCE=` and exits with the CLI's exit code.
 
 Alert inputs: `Summarizer/Samples/google-alert-sample-2025-10-06.eml` (has a committed expected link list), `Summarizer/Samples/google-alert-sample-2025-10-07.eml`, `Summarizer/pro-20251027.eml`. Keep `--max-articles` small: the articles are from 2025 and some sites block bots.
 
