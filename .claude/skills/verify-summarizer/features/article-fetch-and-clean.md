@@ -16,7 +16,7 @@ Automatic step of every run after link extraction. The user sees the result as a
 
 ## Driving it with run.sh
 
-Needs `LLM_READY=yes` from the doctor. The LM Studio preflight runs before fetching, so with LM Studio down no article is fetched.
+Needs `LLM_READY=yes`, or `LMSTUDIO_BASE_URL` unset. When `LMSTUDIO_BASE_URL` is set, the LM Studio preflight runs before fetching, so with LM Studio down no article is fetched. With it unset, the preflight is skipped: articles are fetched and cleaned, then each summary fails.
 
 ```bash
 .claude/skills/verify-summarizer/scripts/run.sh Summarizer/Samples/google-alert-sample-2025-10-06.eml 3

@@ -22,8 +22,12 @@ Needs `LLM_READY=yes`. Use 3 or more articles to exercise cross-article insights
 .claude/skills/verify-summarizer/scripts/run.sh Summarizer/Samples/google-alert-sample-2025-10-06.eml 4
 E=<EVIDENCE>
 ls -l "$E/run/digest.html" "$E/run/digest.txt" "$E/run/summaries.json"
-# Only when a recipient is configured:
-[[ -f "$E/run/digest.eml" ]] && grep -m1 '^Subject:' "$E/run/digest.eml"
+# When the doctor showed a recipient, digest.eml must exist:
+if [[ -f "$E/run/digest.eml" ]]; then
+  grep -m1 '^Subject:' "$E/run/digest.eml"
+else
+  echo "digest.eml missing (FAIL if a recipient was configured)"
+fi
 grep NO_SEND_CHECK "$E/RESULT.txt"
 ```
 
