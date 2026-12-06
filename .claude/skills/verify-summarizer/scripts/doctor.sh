@@ -4,10 +4,11 @@
 # Probes LM Studio over HTTP only: `lms` starts the LM Studio service as a side effect.
 set -uo pipefail
 
-REPO_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 # shellcheck source=python.sh
-source "$(dirname "${BASH_SOURCE[0]}")/python.sh" "$REPO_ROOT"
+source "$SCRIPT_DIR/python.sh" "$REPO_ROOT"
 fail=0
 
 echo "repo:   $REPO_ROOT"
