@@ -24,8 +24,9 @@ storage/
 # Eval framework source lives in Summarizer/evals/; only its result folders are outputs
 Summarizer/evals/final-*/
 
-# Claude Code configuration
-.claude/
+# Claude Code configuration (project skills are tracked)
+.claude/*
+!.claude/skills/
 .env
 .env.example
 
